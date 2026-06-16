@@ -1,27 +1,14 @@
 from typing import List
-from pydantic import BaseModel, RootModel
+
 import json
 import re
 import requests
-import streamlit as st
-from leaderboard.services.crawler import crawl
 
-ACTIVITIES_URL = st.secrets["ACTIVIES_URL"]
-# ACTIVITIES_URL = os.environ.get("ACTIVITIES_URL")
+from moveit_leaderboard.services.crawler import crawl
+from moveit_leaderboard.core.config import config
+from moveit_leaderboard.models import Athlete, AthleteList
 
-class Athlete(BaseModel):
-    rank: int
-    name: str
-    company: str
-    points: int
-    streak: int
-    activities: int
-    data_uid: str 
-
-
-# Using Pydantic V2 RootModel to handle an un-keyed JSON array list
-class AthleteList(RootModel[List[Athlete]]):
-    pass
+ACTIVITIES_URL = config.activities_url
 
 
 # 2. Define the JSON Cleanup Function
@@ -65,8 +52,8 @@ def filter_athlete(list_ath: list[Athlete]):
     return [p for p in list_ath if "thoughtworks" in p.company.lower()]
 
 
-def get_raw_athlete_activies_by_uid(uid: str):
-    url = ACTIVITIES_URL 
+def get_raw_athlete_activities_by_uid(uid: str):
+    url = ACTIVITIES_URL
 
     payload = json.dumps({"data": {"uid": uid}})
     headers = {"Content-Type": "application/json"}

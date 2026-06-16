@@ -1,17 +1,16 @@
-import logging
+from moveit_leaderboard.core.config import config
 from playwright.sync_api import Page, sync_playwright
-import streamlit as st
-# LEADERBOARD_URL = os.environ.get("LEADERBOARD_URL")
-LEADERBOARD_URL = st.secrets["LEADERBOARD_URL"]
-PAGE_TIMEOUT = 400
+from moveit_leaderboard.core.logging import get_logger
+from moveit_leaderboard import install
 
+LEADERBOARD_URL = config.leaderboard_url
 
-logging.basicConfig(
-    level=logging.INFO,
-    format='{"timestamp": "%(asctime)s", "level": "%(levelname)s", "logger": "%(name)s", "message": "%(message)s"}',
-    datefmt="%Y-%m-%dT%H:%M:%S",
-)
-logger = logging.getLogger()
+PAGE_TIMEOUT = config.page_timeout
+LEADERBOARD_TIMEOUT = config.leaderboard_timeout
+
+logger = get_logger("Crawler")
+
+install.playwright_install()
 
 
 def extract_table_rows(page: Page, headers: list[str]) -> list[dict]:
@@ -59,7 +58,7 @@ def crawl() -> list[dict]:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
-        page.goto(LEADERBOARD_URL, wait_until="load", timeout=60000) # type: ignore
+        page.goto(LEADERBOARD_URL, wait_until="load", timeout=LEADERBOARD_TIMEOUT)  # type: ignore
         page.wait_for_timeout(3000)
         logger.info("Fetching all pages...")
         all_rows = fetch_all_rows(page)

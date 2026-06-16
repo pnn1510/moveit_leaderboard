@@ -4,8 +4,9 @@ import sys
 
 import streamlit as st
 
+
 @st.cache_resource
-def run_once():
+def playwright_install():
     cache_dir = os.path.expanduser("~/.cache/ms-playwright")
     if not os.path.exists(cache_dir) or not os.listdir(cache_dir):
         print("Playwright browser cache empty. Installing Chromium binaries...")
@@ -18,5 +19,5 @@ def run_once():
             print(f"Playwright install failed: {e}")
     return "Initialization complete"
 
-status = run_once()
 
+status = playwright_install()

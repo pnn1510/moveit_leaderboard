@@ -1,2 +1,2 @@
 def get_db():
-    return 
+    return

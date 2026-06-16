@@ -2,11 +2,8 @@ import pandas as pd
 import streamlit as st
 import requests
 import subprocess
-import time 
-import os 
+import time
 
-os.environ["ACTIVIES_URL"] = st.secrets["ACTIVIES_URL"]
-os.environ["LEADERBOARD_URL"] = st.secrets["ACTIVIES_URL"]
 
 # 1. Start FastAPI in the background on localhost
 @st.cache_resource
@@ -14,8 +11,9 @@ def start_fastapi():
     process = subprocess.Popen(
         ["uvicorn", "fastapi_app:app", "--host", "127.0.0.1", "--port", "8000"]
     )
-    time.sleep(2) # Give the server a moment to spin up
+    time.sleep(2)  # Give the server a moment to spin up
     return process
+
 
 # Trigger the background process
 fastapi_process = start_fastapi()
@@ -25,6 +23,7 @@ st.set_page_config(page_title="Athlete Leaderboard", page_icon="🏃‍♂️", 
 
 FASTAPI_URL = "http://127.0.0.1:8000/leaderboard"
 
+
 @st.cache_data(ttl=60)  # short TTL, just to avoid hammering API on every rerun
 def fetch_leaderboard_payload():
     try:
@@ -32,15 +31,17 @@ def fetch_leaderboard_payload():
         resp.raise_for_status()
         payload = resp.json()
         return pd.DataFrame(payload["data"]), payload["last_updated"]
-    
+
     except requests.exceptions.HTTPError:
         st.error(f"Backend API returned an HTTP error: {resp.status_code}")
         # Render the raw HTML/text response so you can see what went wrong
-        st.code(resp.text[:1000], language="html") 
+        st.code(resp.text[:1000], language="html")
         return pd.DataFrame(), None
 
     except requests.exceptions.JSONDecodeError:
-        st.error("Backend did not return valid JSON. It might be sending an HTML error page.")
+        st.error(
+            "Backend did not return valid JSON. It might be sending an HTML error page."
+        )
         st.code(resp.text[:1000], language="html")
         return pd.DataFrame(), None
 
@@ -48,11 +49,12 @@ def fetch_leaderboard_payload():
         st.error(f"Could not connect to the backend: {e}")
         return pd.DataFrame(), None
 
+
 @st.cache_data(ttl=3600)
 def refresh_leaderboard_payload():
     requests.post(FASTAPI_URL + "/refresh")
-    return 
-    
+    return
+
 
 def main():
     st.title("🏃‍♂️ Performance Leaderboard")
@@ -60,7 +62,7 @@ def main():
     st.write("---")
     refresh_leaderboard_payload()
     df, last_updated = fetch_leaderboard_payload()
-   
+
     st.caption(f"Last updated: {last_updated}")
 
     # Top 3 Podium Highlights
@@ -109,7 +111,6 @@ def main():
     # Modern Streamlit Dataframe configuration with custom columns
     if not df.empty:
         filtered_df = df[(df["name"].str.contains(search_query, case=False, na=False))]
-
         st.dataframe(
             filtered_df,
             column_config={
@@ -132,17 +133,15 @@ def main():
                 "activities": st.column_config.NumberColumn(
                     "Activities Count", format="%d"
                 ),
-                "Run": st.column_config.NumberColumn(
-                    "Run", format="%f km"
-                ),
+                "Run": st.column_config.NumberColumn("Run", format="%f km"),
             },
             hide_index=True,
-            width='content',
+            width="content",
         )
     else:
         with st.spinner("Processing data, please wait..."):
             # Put your time-consuming code block here
-            time.sleep(3) 
+            time.sleep(10)
             st.rerun()
 
 
